@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!api_service/main.py
+!api_service/requirements.txt

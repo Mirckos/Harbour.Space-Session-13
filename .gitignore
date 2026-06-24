@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+*.log
+
+# Instructor-only Fly organization helpers.
+fly/
+
+# Never commit private keys or Fly/WireGuard credentials.
+id_rsa
+id_rsa.pub
+*.pem
+*.key
+*.conf
+
+# Generated deployment files.
+fly.generated.toml
+docker-compose.fly.yml
+machine-config.generated.json
+.fly-generated/

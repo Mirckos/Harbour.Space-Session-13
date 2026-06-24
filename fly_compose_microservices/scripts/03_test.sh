@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE_URL="${1:-${BASE_URL:-}}"
+
+if [[ -z "$BASE_URL" ]]; then
+  if [[ -n "${COMPOSE_APP:-}" ]]; then
+    BASE_URL="https://$COMPOSE_APP.fly.dev"
+  else
+    echo "Usage: ./scripts/03_test.sh https://<app>.fly.dev" >&2
+    echo "Or set COMPOSE_APP / BASE_URL." >&2
+    exit 1
+  fi
+fi
+
+BASE_URL="${BASE_URL%/}"
+
+wait_for_json() {
+  local path="$1"
+  local output_file
+  output_file="$(mktemp)"
+
+  for attempt in {1..45}; do
+    if curl -fsS "$BASE_URL$path" > "$output_file"; then
+      python3 -m json.tool < "$output_file"
+      rm -f "$output_file"
+      return 0
+    fi
+
+    echo "Waiting for $BASE_URL$path ($attempt/45)..." >&2
+    sleep 2
+  done
+
+  rm -f "$output_file"
+  echo "Service did not become ready: $BASE_URL$path" >&2
+  return 1
+}
+
+wait_for_json "/health"
+wait_for_json "/ready"
+
+curl -fsS -X POST "$BASE_URL/predict" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Hello, I want to buy a cheap iPhone",
+    "dialog_id": "11111111-1111-1111-1111-111111111111",
+    "id": "22222222-2222-2222-2222-222222222222",
+    "participant_index": 0
+  }' | python3 -m json.tool
+
+curl -fsS "$BASE_URL/predictions/recent?limit=3" | python3 -m json.tool
+
+curl -fsS "$BASE_URL/metrics" | head
